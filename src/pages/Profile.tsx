@@ -451,7 +451,7 @@ export default function Profile() {
 							>
 								{showGuestActions && (
 									<Tooltip
-										title={isMobile ? "Transactions" : ""}
+										title={isMobile ? "Exchanges" : ""}
 									>
 										<Button
 											variant="solid"
@@ -535,42 +535,6 @@ export default function Profile() {
 										</Button>
 									</Tooltip>
 								)}
-								{!isOwnProfile &&
-									canTransferDigipogs &&
-									showGuestActions && (
-										<Tooltip
-											title={
-												isMobile
-													? "Transfer Digipogs"
-													: ""
-											}
-										>
-											<Button
-												variant="solid"
-												color="green"
-												onClick={() =>
-													setTransferDigipogModalOpen(
-														true,
-													)
-												}
-												style={
-													isMobile
-														? mobileButtonStyle
-														: { width: "100%" }
-												}
-											>
-												{isMobile ? (
-													<IonIcon
-														icon={
-															IonIcons.cardOutline
-														}
-													/>
-												) : (
-													"Transfer Digipogs"
-												)}
-											</Button>
-										</Tooltip>
-									)}
 							</Flex>
 						)}
 
@@ -581,7 +545,7 @@ export default function Profile() {
 							>
 								Guest accounts are temporary. Profile details
 								are limited, and account features like API keys,
-								PINs, transactions, and pools are unavailable.
+								PINs, exchanges, and pools are unavailable.
 							</Text>
 						)}
 
@@ -631,106 +595,6 @@ export default function Profile() {
 										),
 								)}
 						</Flex>
-
-						{!error && !isOwnProfile && (
-							<>
-								<Modal
-									title="Transfer Digipogs"
-									okText="Transfer"
-									cancelText="Cancel"
-									open={transferDigipogModalOpen}
-									onCancel={() => {
-										setTransferDigipogModalOpen(false);
-										setTransferDigipog(0);
-										setTransferDigipogPin("");
-										setTransferDigipogReason("");
-									}}
-									onOk={() => {
-										if (
-											!transferDigipog ||
-											!canTransferDigipogs ||
-											!userData
-										) {
-											return;
-										}
-										transferDigipogs({
-											from: userData.id,
-											to: Number(profileProps.ID),
-											amount: transferDigipog,
-											pin: transferDigipogPin,
-											reason: transferDigipogReason,
-										})
-											.then((response) => {
-												if (
-													response?.success ===
-													false ||
-													response?.error
-												)
-													return;
-												globalMessageAPI.success(
-													messageTemplates.profile_digipogs_transfer_success,
-												);
-												setTransferDigipogModalOpen(
-													false,
-												);
-												setTransferDigipog(0);
-												setTransferDigipogPin("");
-												setTransferDigipogReason("");
-											})
-											.catch((error) =>
-												Log({
-													message:
-														"Error transferring digipogs",
-													data: error,
-													level: "error",
-												}),
-											);
-									}}
-									closeIcon={
-										<IonIcon icon={IonIcons.close} />
-									}
-								>
-									<Flex
-										vertical
-										gap={10}
-										justify="start"
-										align="start"
-									>
-										<Text>
-											Transfers digipogs from your account
-											to {profileProps["Display Name"]}
-										</Text>
-										<InputNumber
-											style={{ width: "100%" }}
-											placeholder="Amount"
-											value={transferDigipog}
-											onChange={(value) =>
-												setTransferDigipog(value || 0)
-											}
-
-										/>
-										<Input
-											placeholder="Reason"
-											value={transferDigipogReason}
-											onChange={(e) =>
-												setTransferDigipogReason(
-													e.target.value,
-												)
-											}
-										/>
-										<Input.Password
-											placeholder="PIN"
-											value={transferDigipogPin}
-											onChange={(e) =>
-												setTransferDigipogPin(
-													e.target.value,
-												)
-											}
-										/>
-									</Flex>
-								</Modal>
-							</>
-						)}
 
 						{!error && showSensitiveSection && (
 							<div

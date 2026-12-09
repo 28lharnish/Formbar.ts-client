@@ -91,7 +91,7 @@ export default function MarkdownEditor({
 			return;
 
 		orchestratorRef?.current?.executeCommand(command);
-		textareaRef.current?.focus();
+		textareaRef && textareaRef.current?.focus();
 	};
 
 	const onKeyDown = (e: any) => {
