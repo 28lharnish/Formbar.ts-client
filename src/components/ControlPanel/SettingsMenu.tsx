@@ -20,7 +20,6 @@ import {
 	getAppearAnimation,
 	useClassData,
 	useMobileDetect,
-	useTheme,
 	useUserData,
 	useSettings,
 } from "@/main";
@@ -37,7 +36,6 @@ import {
 	updateSettings,
 } from "@api/classApi";
 import { currentUserHasScope } from "@/utils/scopeUtils";
-import type { Student } from "@/types";
 import { useGlobalMessage } from "@/components/providers/GlobalMessageProvider";
 import { messageTemplates } from "@utils/messageTemplates";
 import CustomPagination from "@components/CustomPagination";
@@ -62,7 +60,6 @@ export default function SettingsMenu() {
 	const canManageUsers =
 		currentUserHasScope(userData, "class.students.ban") ||
 		currentUserHasScope(userData, "class.students.kick");
-	const canReadUsers = currentUserHasScope(userData, "class.students.read");
 	const canManageLinks = currentUserHasScope(userData, "class.links.manage");
 	const canDeleteClass = currentUserHasScope(
 		userData,
@@ -96,12 +93,10 @@ export default function SettingsMenu() {
 	const [bannedStudents, setBannedStudents] = useState<BannedClassStudent[]>(
 		[],
 	);
-	const [bannedSearchQuery, setBannedSearchQuery] = useState("");
 
 	const [bannedCurrentPage, setBannedCurrentPage] = useState(1);
 	const [bannedPageSize, setBannedPageSize] = useState(10);
 	const [totalBannedUsers, setTotalBannedUsers] = useState(0);
-	const [isBannedLoading, setIsBannedLoading] = useState(false);
 
 	const [linkType, setLinkType] = useState<string>("https://")
 
@@ -113,20 +108,20 @@ export default function SettingsMenu() {
 
 	const [modal, contextHolderModal] = Modal.useModal();
 
-	const students =
-		classData && classData.students
-			? (Object.values(classData.students) as Student[])
-			: [];
-
 	const [classLinks, setClassLinks] = useState<
 		{ name: string; url: string }[]
 	>([]);
 
+	// The links and banned users are loaded per class. The effects below depend
+	// on the class id instead of the classData object, which is replaced for
+	// every class update and would otherwise refetch them each time.
+	const classId = classData?.id;
+
 	useEffect(() => {
-		if (!classData) return;
+		if (!classId) return;
 
 		if (canManageLinks) {
-			getAllClassLinks(classData.id)
+			getAllClassLinks(classId)
 				.then((links) => {
 					setClassLinks(links);
 				})
@@ -138,7 +133,7 @@ export default function SettingsMenu() {
 					});
 				});
 		}
-	}, [classData]);
+	}, [classId, canManageLinks]);
 
 	useEffect(() => {
 		setDefaultRoleId(classData?.settings?.defaultRoleId ?? undefined);
@@ -172,13 +167,12 @@ export default function SettingsMenu() {
 	
 
 	useEffect(() => {
-		if (!classData || !canManageUsers) {
+		if (!classId || !canManageUsers) {
 			setBannedStudents([]);
 			return;
 		}
 
-		setIsBannedLoading(true);
-		getBannedClassStudents(classData.id)
+		getBannedClassStudents(classId)
 			.then((response: any) => {
 				const bannedList = response?.data.banned;
 						
@@ -191,11 +185,8 @@ export default function SettingsMenu() {
 					data: err,
 					level: "error",
 				});
-			})
-			.finally(() => {
-				setIsBannedLoading(false);
 			});
-	}, [classData, canManageUsers]);
+	}, [classId, canManageUsers]);
 
 	function tryAddLink() {
 		if (!canManageLinks) {
@@ -274,8 +265,6 @@ export default function SettingsMenu() {
 			);
 	}
 
-	const { isDark } = useTheme();
-
 	return (
 		<>
 			{contextHolderModal}
@@ -293,17 +282,6 @@ export default function SettingsMenu() {
 						</Title>
 					</>
 				)}
-					extra={(
-						<Text
-							type="secondary"
-							style={{ marginBottom: 10, fontSize: 16 }}
-						>
-							{!isMobile && `Class Code:`}
-							<Text code style={{ fontSize: 16 }}>
-								{classData?.key}
-							</Text>
-						</Text>
-					)}
 				>
 					<Flex gap={30} align="center">
 						<Flex vertical gap={20} style={{height:"100%", width: '100%'}}>
@@ -638,6 +616,15 @@ export default function SettingsMenu() {
 										style={{ fontSize: 16 }}
 									>
 										Scan to join class
+									</Text>
+									<Text
+										type="secondary"
+										style={{ textAlign: 'center', fontSize: 16 }}
+									>
+										<>{!isMobile && `Or join with:`}</>
+										<Text code style={{ fontSize: 18 }}>
+											{classData?.key}
+										</Text>
 									</Text>
 								</Flex>
 							</Card>

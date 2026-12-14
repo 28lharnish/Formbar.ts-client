@@ -3,8 +3,6 @@ import { getUserInventory } from "@/api/inventoryApi";
 import { getUser } from "@/api/userApi";
 import type { CurrentUserData, InventoryItem, UserData } from "@/types";
 import Log from "@/utils/debugLogger";
-import { IonIcon } from "@ionic/react";
-import * as IonIcons from "ionicons/icons";
 import {
 	Alert,
 	Button,
@@ -232,8 +230,8 @@ export default function CreateExchangeModal({
 		}
 		const hasOffer = Object.values(offer).some((quantity) => quantity > 0);
 		const hasRequest = Object.values(request).some((quantity) => quantity > 0);
-		if (!hasOffer || !hasRequest) {
-			setError("Select at least one item to offer and one item to request.");
+		if (!hasOffer && !hasRequest) {
+			setError("Select at least one item to offer or one item to request.");
 			return;
 		}
 
@@ -298,7 +296,7 @@ export default function CreateExchangeModal({
 							submitExchange()
 						}}
 					>
-						<Button type="primary" disabled={!(itemQuantityAmount(offer) > 0 || itemQuantityAmount(request) > 0)}>Custom Button</Button>
+						<Button type="primary" disabled={!(itemQuantityAmount(offer) > 0 || itemQuantityAmount(request) > 0)}>Create Exchange</Button>
 					</Popconfirm>
 				</>
 			)}
