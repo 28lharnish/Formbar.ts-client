@@ -30,6 +30,7 @@ import { awardDigipogs as awardDigipogAPI } from "@/api/digipogApi";
 import { useGlobalMessage } from "@components/providers/GlobalMessageProvider";
 import { messageTemplates } from "@/utils/messageTemplates";
 import Log from "@/utils/debugLogger";
+import { Link } from "react-router-dom";
 
 function isUnverifiedUser(user: ManagerPanelUser): boolean {
 	return Number(user.verified) === 0;
@@ -130,6 +131,7 @@ export default function ManagerPanelUserCard({
 				<Flex vertical>
 					<Text>Email: {user.email}</Text>
 					<Text>ID: {user.id}</Text>
+					<Link to={import.meta.env.VITE_FORMBAR_CLIENT_URL + "/profile/" + user.id} target="_blank">View Users Profile</Link>
 				</Flex>
 			</Modal>
 			{!isMobile && (

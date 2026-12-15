@@ -92,7 +92,7 @@ export default function ManagerPanel() {
 	const [bannedUsers, setBannedUsers] = useState<ManagerPanelUser[]>([]);
 	const [initialLoad, setInitialLoad] = useState(true);
 	const [isLoading, setIsLoading] = useState(true);
-	const [sortBy, setSortBy] = useState<"name" | "permission">("name");
+	const [sortBy, setSortBy] = useState<"name" | "permission" | "creation">("name");
 
 	const [searchQuery, setSearchQuery] = useState("");
 	const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
@@ -457,7 +457,7 @@ export default function ManagerPanel() {
 						>
 							<Button
 								variant="solid"
-								color={sortBy === "name" ? "primary" : "default"}
+								color={sortBy === "name" ? "primary" : "volcano"}
 								onClick={() => {
 									setCurrentPage(1);
 									setIsLoading(true);
@@ -472,7 +472,7 @@ export default function ManagerPanel() {
 								color={
 									sortBy === "permission"
 										? "primary"
-										: "default"
+										: "volcano"
 								}
 								onClick={() => {
 									setCurrentPage(1);
@@ -482,6 +482,22 @@ export default function ManagerPanel() {
 								}}
 							>
 								Permission
+							</Button>
+							<Button
+								variant="solid"
+								color={
+									sortBy === "permission"
+										? "primary"
+										: "volcano"
+								}
+								onClick={() => {
+									setCurrentPage(1);
+									setIsLoading(true);
+									setInitialLoad(true);
+									setSortBy("creation");
+								}}
+							>
+								Creation
 							</Button>
 							<Input
 								placeholder={isMobile ? "Search" : "Search users..."}

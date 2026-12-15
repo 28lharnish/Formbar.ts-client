@@ -385,6 +385,109 @@ export default function SettingsMenu() {
 							</Flex>
 							<Flex
 								gap={10}
+								justify="center"
+								align="start"
+								vertical
+							>
+								<Text type="secondary" style={{fontSize: 14}}>
+									Class Code
+								</Text>
+								<Space.Compact block style={{width: '100%'}}>
+									<Input
+										placeholder="Class Name"
+										defaultValue={classData?.key}
+										readOnly
+									/>
+									{canRegenerateCode && !isMobile && (
+										<Button
+											variant="solid"
+											color="danger"
+											style={{height: 'auto'}}
+											onClick={() => {
+												if (
+													!canRegenerateCode ||
+													!classData
+												)
+													return;
+
+												regenerateClassCode(classData.id)
+													.then((response) => {
+														if (
+															response?.success ===
+																false ||
+															response?.error
+														) {
+															globalMessageAPI.error(
+																messageTemplates.class_code_regenerate_failed,
+															);
+															return;
+														}
+														globalMessageAPI.success(
+															messageTemplates.class_code_regenerated_success,
+														);
+													})
+													.catch((error) =>
+														Log({
+															message:
+																"Error regenerating class code",
+															data: error,
+															level: "error",
+														}),
+													);
+											}}
+										>
+											Regenerate Code
+										</Button>
+									)}
+								</Space.Compact>
+
+								{
+									isMobile && (
+										<Button
+											variant="solid"
+											color="danger"
+											style={{width:'100%', height: 'auto'}}
+											onClick={() => {
+												if (
+													!canRegenerateCode ||
+													!classData
+												)
+													return;
+
+												regenerateClassCode(classData.id)
+													.then((response) => {
+														if (
+															response?.success ===
+																false ||
+															response?.error
+														) {
+															globalMessageAPI.error(
+																messageTemplates.class_code_regenerate_failed,
+															);
+															return;
+														}
+														globalMessageAPI.success(
+															messageTemplates.class_code_regenerated_success,
+														);
+													})
+													.catch((error) =>
+														Log({
+															message:
+																"Error regenerating class code",
+															data: error,
+															level: "error",
+														}),
+													);
+											}}
+										>
+											Regenerate Code
+										</Button>
+									)
+								}
+								
+							</Flex>
+							<Flex
+								gap={10}
 								align="start"
 								vertical
 							>
@@ -471,47 +574,6 @@ export default function SettingsMenu() {
 										}}
 									>
 										Kick All Students
-									</Button>
-								)}
-								{canRegenerateCode && (
-									<Button
-										variant="solid"
-										color="danger"
-										style={{width:'100%'}}
-										onClick={() => {
-											if (
-												!canRegenerateCode ||
-												!classData
-											)
-												return;
-
-											regenerateClassCode(classData.id)
-												.then((response) => {
-													if (
-														response?.success ===
-															false ||
-														response?.error
-													) {
-														globalMessageAPI.error(
-															messageTemplates.class_code_regenerate_failed,
-														);
-														return;
-													}
-													globalMessageAPI.success(
-														messageTemplates.class_code_regenerated_success,
-													);
-												})
-												.catch((error) =>
-													Log({
-														message:
-															"Error regenerating class code",
-														data: error,
-														level: "error",
-													}),
-												);
-										}}
-									>
-										Regenerate Code
 									</Button>
 								)}
 								{canDeleteClass && (
@@ -616,15 +678,6 @@ export default function SettingsMenu() {
 										style={{ fontSize: 16 }}
 									>
 										Scan to join class
-									</Text>
-									<Text
-										type="secondary"
-										style={{ textAlign: 'center', fontSize: 16 }}
-									>
-										<>{!isMobile && `Or join with:`}</>
-										<Text code style={{ fontSize: 18 }}>
-											{classData?.key}
-										</Text>
 									</Text>
 								</Flex>
 							</Card>
