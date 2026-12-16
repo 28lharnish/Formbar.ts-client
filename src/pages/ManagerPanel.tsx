@@ -486,7 +486,7 @@ export default function ManagerPanel() {
 							<Button
 								variant="solid"
 								color={
-									sortBy === "permission"
+									sortBy === "creation"
 										? "primary"
 										: "volcano"
 								}

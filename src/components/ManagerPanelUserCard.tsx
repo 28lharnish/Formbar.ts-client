@@ -113,12 +113,9 @@ export default function ManagerPanelUserCard({
 				},
 			}}
 			extra={
-				<Button type="primary" style={{
-					padding: 0,
-					aspectRatio: 1,
-				}} onClick={() => setExtraInfoOpen(true)}>
-					<IonIcon icon={IonIcons.ellipsisVertical} />
-				</Button>
+				<Link to={import.meta.env.VITE_FORMBAR_CLIENT_URL + "/profile/" + user.id}>
+					<IonIcon icon={IonIcons.arrowUpRightBoxOutline} />
+				</Link>
 			}
 		>
 			<Modal
