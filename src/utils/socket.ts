@@ -140,11 +140,28 @@ export function socketLogin(
 		});
 }
 
-setInterval(
-	() => {
-		if (refreshToken) {
-			socketLogin(refreshToken);
-		}
-	},
-	15 * 60 * 1000,
-); // Refresh every 10 minutes
+// Access tokens last 15 minutes, so refresh well before they expire. Timers
+// are throttled or paused while a tab is hidden or the computer sleeps, so
+// also refresh when the tab becomes visible again after a long gap.
+const TOKEN_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
+let lastTokenRefreshAt = Date.now();
+
+/**
+ * Refreshes the access token and reconnects the socket if a refresh token exists.
+ */
+function refreshSession() {
+	if (!refreshToken) return;
+	lastTokenRefreshAt = Date.now();
+	socketLogin(refreshToken);
+}
+
+setInterval(refreshSession, TOKEN_REFRESH_INTERVAL_MS);
+
+document.addEventListener("visibilitychange", () => {
+	if (
+		document.visibilityState === "visible" &&
+		Date.now() - lastTokenRefreshAt >= TOKEN_REFRESH_INTERVAL_MS
+	) {
+		refreshSession();
+	}
+});

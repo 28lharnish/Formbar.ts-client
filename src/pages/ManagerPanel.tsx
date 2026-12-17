@@ -458,7 +458,7 @@ export default function ManagerPanel() {
 						>
 							<Button
 								variant="solid"
-								color={sortBy === "name" ? "primary" : "volcano"}
+								color={sortBy === "name" ? "primary" : "default"}
 								onClick={() => {
 									setCurrentPage(1);
 									setIsLoading(true);
@@ -469,11 +469,12 @@ export default function ManagerPanel() {
 								Name
 							</Button>
 							<Button
+								type="primary"
 								variant="solid"
 								color={
 									sortBy === "permission"
 										? "primary"
-										: "volcano"
+										: "default"
 								}
 								onClick={() => {
 									setCurrentPage(1);
@@ -489,7 +490,7 @@ export default function ManagerPanel() {
 								color={
 									sortBy === "creation"
 										? "primary"
-										: "volcano"
+										: "default"
 								}
 								onClick={() => {
 									setCurrentPage(1);

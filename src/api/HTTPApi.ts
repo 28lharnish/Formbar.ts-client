@@ -85,6 +85,10 @@ export async function http(
 	try {
 		const requestOptions: RequestInit = {
 			method,
+			// The API always returns live data. Letting the browser cache it made
+			// duplicate in-flight requests get a 304 with an empty body, which
+			// then failed in res.json().
+			cache: "no-store",
 			headers: {
 				"Content-Type": headers?.["Content-Type"] || "application/json",
 				Authorization: token ? `Bearer ${token}` : "",

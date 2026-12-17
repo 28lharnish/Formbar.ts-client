@@ -124,7 +124,7 @@ const defaultPolls: DefaultPoll[] = [
 ];
 
 import { useTheme } from "@/main";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { getClassPollTemplates, getPolls } from "@api/classApi";
 import { currentUserHasScope } from "@utils/scopeUtils";
@@ -137,12 +137,8 @@ import { messageTemplates } from "@utils/messageTemplates";
 import CustomPagination from "@components/CustomPagination";
 
 export default function PollsMenu({
-	openModalId,
-	setOpenModalId,
 	onLoadPollIntoEditor,
 }: {
-	openModalId: number | null;
-	setOpenModalId: React.Dispatch<React.SetStateAction<number | null>>;
 	onLoadPollIntoEditor: (poll: {
 		prompt: string;
 		promptMD: string;
@@ -165,6 +161,11 @@ export default function PollsMenu({
 	const { classData } = useClassData();
 	const { isDark } = useTheme();
 	const isMobile = useMobileDetect();
+
+	// Kept local instead of shared with the Dashboard. Student ids and poll ids
+	// overlap, so a shared id opened poll modals inside this hidden tab, and a
+	// modal that opens while its tab is hidden crashes the dialog's focus handling.
+	const [openModalId, setOpenModalId] = useState<string | null>(null);
 
 	const [allowVoteChanges, setAllowVoteChanges] = useState<boolean>(false);
 	const [allowTextResponses, setAllowTextResponses] =
@@ -340,11 +341,15 @@ export default function PollsMenu({
 					}}
 				>
 					<Title level={isMobile ? 3 : 2}>Default Polls</Title>
-					{[...defaultPolls, ...savedClassPolls].map((poll) => {
+					{[...defaultPolls, ...savedClassPolls].map((poll, index) => {
+						// Default and saved polls can share numeric ids
+						const modalKey =
+							index < defaultPolls.length
+								? `default-${poll.id}`
+								: `saved-${poll.id}`;
 						return (
-							<>
+							<Fragment key={modalKey}>
 								<div
-									key={poll.id}
 									style={{ marginTop: "10px", width: "100%" }}
 								>
 									<Button
@@ -359,7 +364,7 @@ export default function PollsMenu({
 											whiteSpace: "nowrap",
 										}}
 										onClick={() => {
-											setOpenModalId(poll.id);
+											setOpenModalId(modalKey);
 											setAllowVoteChanges(
 												poll.allowVoteChanges,
 											);
@@ -398,7 +403,7 @@ export default function PollsMenu({
 										<Text strong>{poll.prompt}</Text>
 									</Button>
 									<PollModal
-										open={openModalId === poll.id}
+										open={openModalId === modalKey}
 										onCancel={() => setOpenModalId(null)}
 										prompt={pollPrompt}
 										onPromptChange={setPollPrompt}
@@ -468,7 +473,7 @@ export default function PollsMenu({
 										}}
 									/>
 								)}
-							</>
+							</Fragment>
 						);
 					})}
 				</Flex>

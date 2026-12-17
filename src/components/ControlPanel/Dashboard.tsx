@@ -25,6 +25,7 @@ import { IonIcon } from "@ionic/react";
 import type { Student } from "@/types";
 import { currentUserHasScope, getStudentScopeCount } from "@utils/scopeUtils";
 import { socket } from "@utils/socket";
+import PollButton from "../PollButton";
 
 export default function Dashboard({
 	openModalId,
@@ -71,7 +72,7 @@ export default function Dashboard({
 	);
 	const animatedStudentIds = useRef<Set<number>>(new Set());
 
-  	const [sidebarActiveTab, setSidebarActiveTab] = useState<string>('article');
+  	const [sidebarActiveTab, setSidebarActiveTab] = useState<string>('sort');
 
 	const sidebarTabChange = (key: string) => {
 		setSidebarActiveTab(key);
@@ -280,6 +281,77 @@ export default function Dashboard({
 		});
 	}
 
+	/**
+	 * Students the bulk actions apply to: whoever is currently shown on the
+	 * dashboard (so search and filters narrow the target), except the teacher
+	 * and offline students, who the server excludes on its own.
+	 * @returns The students that bulk vote changes should affect.
+	 */
+	function getBulkTargetStudents(): Student[] {
+		return displayedStudents.filter(
+			(student) => student.id !== userData?.id && !student.isOffline,
+		);
+	}
+
+	/**
+	 * Sets the voting state of several students with a single server update.
+	 * @param studentIds - Students to change.
+	 * @param mode - "exclude" or "include" to force a state, or "flip" to invert each student.
+	 */
+	function updateExcludedRespondentsBulk(
+		studentIds: number[],
+		mode: "exclude" | "include" | "flip",
+	) {
+		if (studentIds.length === 0) return;
+
+		const targetIds = new Set(studentIds.map(Number));
+		const nextExcluded = new Set(excludedRespondents.map(Number));
+
+		targetIds.forEach((id) => {
+			if (mode === "exclude") nextExcluded.add(id);
+			else if (mode === "include") nextExcluded.delete(id);
+			else if (nextExcluded.has(id)) nextExcluded.delete(id);
+			else nextExcluded.add(id);
+		});
+
+		const nextList = Array.from(nextExcluded);
+		setExcludedRespondents(nextList);
+		socket?.emit("updateExcludedRespondents", nextList);
+	}
+
+	/**
+	 * Flips voting on or off for every student currently shown.
+	 */
+	function handleSwitchAll() {
+		updateExcludedRespondentsBulk(
+			getBulkTargetStudents().map((student) => Number(student.id)),
+			"flip",
+		);
+	}
+
+	/**
+	 * Toggles voting for every shown student who answered with the given response.
+	 * If all of them are already disabled they are re-enabled, otherwise all are disabled.
+	 * @param answer - The poll response whose respondents should be toggled.
+	 */
+	function handleSelectByResponse(answer: string) {
+		const respondents = getBulkTargetStudents().filter((student) => {
+			const buttonRes = student.pollRes?.buttonRes;
+			return Array.isArray(buttonRes)
+				? buttonRes.includes(answer)
+				: buttonRes === answer;
+		});
+		const respondentIds = respondents.map((student) => Number(student.id));
+		const allDisabled = respondentIds.every((id) =>
+			excludedRespondents.includes(id),
+		);
+
+		updateExcludedRespondentsBulk(
+			respondentIds,
+			allDisabled ? "include" : "exclude",
+		);
+	}
+
 	function getStudentAnimationStyle(
 		studentId: number,
 		index: number,
@@ -304,25 +376,8 @@ export default function Dashboard({
 			label: 'Sort',
 			content: (
 				<Flex vertical gap={10}>
-					<p>Sort by:</p>
-					<Flex gap={10}>
-						<Select
-							style={{
-								flex: "1 1 auto",
-							}}
-							value={sortType}
-							onChange={(value) =>
-								setSortType(value)
-							}
-							options={[
-								{ value: "Name", title: "Name" },
-								{ value: "Permissions", title: "Permissions" },
-								{ value: "Response Order", title: "Response Order" },
-								{ value: "Response Time", title: "Response Time" },
-								{ value: "Response Text", title: "Response Text" },
-								{ value: "Help Time", title: "Help Time" },
-							]}
-						/>
+					<Flex justify="space-between">
+						<p>Sort by:</p>
 						<Switch
 							checked={
 								sortDirection ===
@@ -338,12 +393,31 @@ export default function Dashboard({
 							}
 							style={{
 								flex: "0 0 auto",
-								margin: "auto ",
 							}}
 
 							checkedChildren={"▲"}
 							unCheckedChildren={"▼"}
 						/>
+					</Flex>
+					<Flex gap={10} wrap vertical>
+						{[
+							"Name",
+							"Permissions",
+							"Response Order",
+							"Response Time",
+							"Response Text",
+							"Help Time",
+						].map((option) => (
+							<Button
+								key={option}
+								type={sortType === option ? "primary" : "default"}
+								onClick={() =>
+									setSortType(option as typeof sortType)
+								}
+							>
+								{option}
+							</Button>
+						))}
 					</Flex>
 				</Flex>
 			)
@@ -351,12 +425,145 @@ export default function Dashboard({
 		{
 			key: 'filter',
 			label: 'Filter',
-			content: <p>app content</p>,
+			content: (
+				<Flex vertical gap={10}>
+					<p>Filter by:</p>
+					<Flex align="center" gap={10}>
+						<Switch
+							checked={
+								matchAllFilters
+							}
+							onChange={() =>
+								setMatchAllFilters(
+									!matchAllFilters,
+								)
+							}
+						/>
+						<p>Match all filters?</p>
+					</Flex>
+					<Button
+						variant="solid"
+						className={
+							filterState.answeredPoll
+								? "high-contrast-filter-active"
+								: undefined
+						}
+						color={
+							filterState.answeredPoll
+								? "green"
+								: "red"
+						}
+						onClick={() => {
+							setFilterState(
+								(prev) => ({
+									...prev,
+									answeredPoll:
+										!prev.answeredPoll,
+								}),
+							);
+						}}
+					>
+						Answered Poll
+					</Button>
+					<Button
+						variant="solid"
+						className={
+							filterState.needsHelp
+								? "high-contrast-filter-active"
+								: undefined
+						}
+						color={
+							filterState.needsHelp
+								? "green"
+								: "red"
+						}
+						onClick={() => {
+							setFilterState(
+								(prev) => ({
+									...prev,
+									needsHelp:
+										!prev.needsHelp,
+								}),
+							);
+						}}
+					>
+						Needs Help
+					</Button>
+					<Button
+						variant="solid"
+						className={
+							filterState.onBreak
+								? "high-contrast-filter-active"
+								: undefined
+						}
+						color={
+							filterState.onBreak
+								? "green"
+								: "red"
+						}
+						onClick={() => {
+							setFilterState(
+								(prev) => ({
+									...prev,
+									onBreak:
+										!prev.onBreak,
+								}),
+							);
+						}}
+					>
+						On / Requesting Break
+					</Button>
+					<Button
+						variant="solid"
+						className={
+							filterState.canVote
+								? "high-contrast-filter-active"
+								: undefined
+						}
+						color={
+							filterState.canVote
+								? "green"
+								: "red"
+						}
+						onClick={() => {
+							setFilterState(
+								(prev) => ({
+									...prev,
+									canVote:
+										!prev.canVote,
+								}),
+							);
+						}}
+					>
+						Can Vote
+					</Button>
+				</Flex>
+			),
 		},
 		{
 			key: 'select',
 			label: 'Select',
-			content: <p>project content</p>,
+			content: (
+				<Flex vertical gap={10}>
+					<Button onClick={handleSwitchAll}>
+						Switch All
+					</Button>
+
+					<p>Select by response:</p>
+					<Flex vertical gap={4}>
+					{
+						classData?.poll.responses.map((res) =>
+							<PollButton
+								key={res.answer}
+								wasLastAnswer={false}
+								answerData={res}
+								Respond={handleSelectByResponse}
+							/>
+						)
+					}
+					</Flex>
+				</Flex>
+			),
 		},
 	];
 
@@ -393,143 +600,6 @@ export default function Dashboard({
 								Dashboard
 							</Title>
 							<Flex gap={10} style={{ height: "60%" }}>
-								<Tooltip
-									title="Sort & Filter"
-									mouseEnterDelay={0.5}
-								>
-									<Popover
-										placement={
-											isMobile ? "bottom" : "bottomRight"
-										}
-										trigger={"click"}
-										title="Sort & Filter Options"
-										content={
-											<Flex vertical gap={10}>
-												
-
-												<Flex vertical gap={10}>
-													<p>Filter by:</p>
-													<Flex align="center" gap={10}>
-														<Switch
-															checked={
-																matchAllFilters
-															}
-															onChange={() =>
-																setMatchAllFilters(
-																	!matchAllFilters,
-																)
-															}
-														/>
-														<p>Match all filters?</p>
-													</Flex>
-													<Button
-														variant="solid"
-														className={
-															filterState.answeredPoll
-																? "high-contrast-filter-active"
-																: undefined
-														}
-														color={
-															filterState.answeredPoll
-																? "green"
-																: "red"
-														}
-														onClick={() => {
-															setFilterState(
-																(prev) => ({
-																	...prev,
-																	answeredPoll:
-																		!prev.answeredPoll,
-																}),
-															);
-														}}
-													>
-														Answered Poll
-													</Button>
-													<Button
-														variant="solid"
-														className={
-															filterState.needsHelp
-																? "high-contrast-filter-active"
-																: undefined
-														}
-														color={
-															filterState.needsHelp
-																? "green"
-																: "red"
-														}
-														onClick={() => {
-															setFilterState(
-																(prev) => ({
-																	...prev,
-																	needsHelp:
-																		!prev.needsHelp,
-																}),
-															);
-														}}
-													>
-														Needs Help
-													</Button>
-													<Button
-														variant="solid"
-														className={
-															filterState.onBreak
-																? "high-contrast-filter-active"
-																: undefined
-														}
-														color={
-															filterState.onBreak
-																? "green"
-																: "red"
-														}
-														onClick={() => {
-															setFilterState(
-																(prev) => ({
-																	...prev,
-																	onBreak:
-																		!prev.onBreak,
-																}),
-															);
-														}}
-													>
-														On / Requesting Break
-													</Button>
-													<Button
-														variant="solid"
-														className={
-															filterState.canVote
-																? "high-contrast-filter-active"
-																: undefined
-														}
-														color={
-															filterState.canVote
-																? "green"
-																: "red"
-														}
-														onClick={() => {
-															setFilterState(
-																(prev) => ({
-																	...prev,
-																	canVote:
-																		!prev.canVote,
-																}),
-															);
-														}}
-													>
-														Can Vote
-													</Button>
-												</Flex>
-											</Flex>
-										}
-									>
-										<Button
-											type="primary"
-											style={{ height: "100%" }}
-										>
-											<IonIcon icon={IonIcons.swapVertical} />
-										</Button>
-									</Popover>
-								</Tooltip>
 								<Input
 									placeholder={
 										"Search" + (isMobile ? "" : " students")

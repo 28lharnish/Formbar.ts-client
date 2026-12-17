@@ -1006,8 +1006,6 @@ export default function ControlPanel() {
 					</Activity>
 					<Activity mode={currentMenu == "2" ? "visible" : "hidden"}>
 						<PollsMenu
-							openModalId={openModalId}
-							setOpenModalId={setOpenModalId}
 							onLoadPollIntoEditor={loadPollIntoEditor}
 						/>
 					</Activity>

@@ -13,6 +13,8 @@ import { useTheme } from "@/main";
 
 export type MDEditorModes = "Basic" | "Advanced" | "Preview";
 
+const maxPromptLines = 3;
+
 export default function MarkdownEditor({
 	value,
 	setValue,
@@ -92,6 +94,52 @@ export default function MarkdownEditor({
 
 		orchestratorRef?.current?.executeCommand(command);
 		textareaRef.current?.focus();
+	};
+
+	/**
+	 * Inserts clipboard text at the caret, cutting off whatever does not fit
+	 * in the character limit or the line limit instead of rejecting the paste.
+	 * @param e - The paste event from the prompt textarea.
+	 */
+	const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+		const pasted = e.clipboardData.getData("text");
+		if (!pasted) return;
+
+		e.preventDefault();
+		const textarea = e.currentTarget;
+		const { selectionStart, selectionEnd, value: current } = textarea;
+		const before = current.slice(0, selectionStart);
+		const after = current.slice(selectionEnd);
+
+		let insert = pasted.replace(/\r\n?/g, "\n");
+
+		if (chararacterLimit !== undefined) {
+			const remaining = chararacterLimit - before.length - after.length;
+			insert = insert.slice(0, Math.max(remaining, 0));
+		}
+
+		const allowedNewlines = Math.max(
+			maxPromptLines -
+				1 -
+				((before + after).match(/\n/g)?.length ?? 0),
+			0,
+		);
+		let newlinesSeen = 0;
+		for (let i = 0; i < insert.length; i++) {
+			if (insert[i] !== "\n") continue;
+			if (newlinesSeen === allowedNewlines) {
+				insert = insert.slice(0, i);
+				break;
+			}
+			newlinesSeen++;
+		}
+
+		setValue(before + insert + after);
+
+		const caret = before.length + insert.length;
+		requestAnimationFrame(() => {
+			textarea.setSelectionRange(caret, caret);
+		});
 	};
 
 	const onKeyDown = (e: any) => {
@@ -244,7 +292,8 @@ export default function MarkdownEditor({
 					<textarea
 						ref={textareaRef}
 						value={value}
-						onChange={(e) => { const nextValue = e.target.value; if (nextValue.split("\n").length <= 3) {setValue(nextValue);}}}
+						onChange={(e) => { const nextValue = e.target.value; if (nextValue.split("\n").length <= maxPromptLines) {setValue(nextValue);}}}
+						onPaste={onPaste}
 						onKeyDown={onKeyDown}
 						placeholder="Prompt"
 						maxLength={chararacterLimit}
