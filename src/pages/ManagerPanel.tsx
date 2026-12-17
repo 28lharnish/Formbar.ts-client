@@ -93,7 +93,9 @@ export default function ManagerPanel() {
 	const [bannedUsers, setBannedUsers] = useState<ManagerPanelUser[]>([]);
 	const [initialLoad, setInitialLoad] = useState(true);
 	const [isLoading, setIsLoading] = useState(true);
+	
 	const [sortBy, setSortBy] = useState<"name" | "permission" | "creation">("name");
+	const [sortOrder, setSortOrder] = useState<"ascending" | "descending">("ascending");
 
 	const [searchQuery, setSearchQuery] = useState("");
 	const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
@@ -127,7 +129,7 @@ export default function ManagerPanel() {
 	) => {
 		const offset = (currentPage - 1) * pageSize;
 
-		getManagerData(offset, pageSize, sortBy, debouncedSearchQuery)
+		getManagerData(offset, pageSize, `${sortBy}_${sortOrder}`, debouncedSearchQuery)
 			.then((response) => {
 				const { data } = response;
 				Log({ message: "Manager panel data", data });
@@ -193,6 +195,7 @@ export default function ManagerPanel() {
 		currentPage,
 		pageSize,
 		sortBy,
+		sortOrder,
 		debouncedSearchQuery,
 		refreshNonce,
 		listCategory,
@@ -501,6 +504,25 @@ export default function ManagerPanel() {
 							>
 								Creation
 							</Button>
+							<Switch
+								checked={
+									sortOrder === "ascending"
+								}
+								onChange={() =>
+									setSortOrder(
+										sortOrder ===
+											"descending"
+											? "ascending"
+											: "descending",
+									)
+								}
+								style={{
+									flex: "0 0 auto",
+								}}
+
+								checkedChildren={"▲"}
+								unCheckedChildren={"▼"}
+							/>
 							<Input
 								placeholder={isMobile ? "Search" : "Search users..."}
 								style={{ width: "auto" }}
