@@ -13,6 +13,7 @@ import {
 	Skeleton,
 	Modal,
 	Switch,
+	Popconfirm,
 } from "antd";
 
 const { Title, Text } = Typography;
@@ -700,11 +701,9 @@ export default function ManagerPanel() {
 													>
 														ID: {classroom.id}
 													</Text>
-													<Button
-														color="red"
-														type="primary"
-														variant="solid"
-														onClick={() => {
+													<Popconfirm
+														title="Are you sure you want to delete this class?"
+														onConfirm={() => {
 															deleteClass(
 																classroom.id,
 															)
@@ -764,8 +763,15 @@ export default function ManagerPanel() {
 																);
 														}}
 													>
-														Delete Class
-													</Button>
+														<Button
+														color="red"
+														type="primary"
+														variant="solid"
+														>
+															Delete Class
+														</Button>
+
+													</Popconfirm>
 												</Card>
 											</Col>
 										))

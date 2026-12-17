@@ -1,4 +1,4 @@
-import { Button, Card, Flex, Input, Modal, Select, Typography } from "antd";
+import { Button, Card, Flex, Input, Modal, Popconfirm, Select, Typography } from "antd";
 const { Title, Text } = Typography;
 import FormbarHeader from "@components/FormbarHeader";
 import Log from "@utils/debugLogger";
@@ -431,23 +431,45 @@ export default function ClassesPage() {
 								>
 									Enter{isMobileView ? "" : " Class"}
 								</Button>
-								<Button
-									type="primary"
-									onClick={() =>
+								<Popconfirm
+									title="Leave Class"
+									description={"Are you sure to leave this class?"}
+									onConfirm={() => {
 										unenrollFromClassFn(selectedClass!)
-									}
+									}}
+									onCancel={() => {
+										
+									}}
+									okText="Yes"
+									cancelText="No"
 								>
-									Leave{isMobileView ? "" : " Class"}
-								</Button>
-								{userData && canDeleteClasses && (
 									<Button
-										type="default"
-										color="danger"
-										variant="solid"
-										onClick={() => deleteClass()}
+										type="primary"
 									>
-										Delete{isMobileView ? "" : " Class"}
+										Leave{isMobileView ? "" : " Class"}
 									</Button>
+								</Popconfirm>
+								{userData && canDeleteClasses && (
+									<Popconfirm
+										title="Delete Class"
+										description={"Are you sure to delete this class?"}
+										onConfirm={() => {
+											deleteClass()
+										}}
+										onCancel={() => {
+											
+										}}
+										okText="Yes"
+										cancelText="No"
+									>
+										<Button
+											type="primary"
+											color="red"
+											variant="solid"
+										>
+											Delete{isMobileView ? "" : " Class"}
+										</Button>
+									</Popconfirm>
 								)}
 							</Flex>
 						</Flex>
