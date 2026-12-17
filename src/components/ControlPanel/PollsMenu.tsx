@@ -4,13 +4,13 @@ import {
 	Divider,
 	Flex,
 	Row,
+	Space,
 	Spin,
 	Typography,
 } from "antd";
 const { Text, Title } = Typography;
 import { socket } from "@utils/socket";
 import { useClassData, useMobileDetect, useUserData } from "@/main";
-import PollModal from "@components/PollModal";
 
 type DefaultPoll = {
 	id: number;
@@ -34,9 +34,9 @@ const defaultPolls: DefaultPoll[] = [
 		id: 1,
 		prompt: "Thumbs?",
 		answers: [
-			{ answer: "Up", weight: 0.9, color: "#00FF00" },
-			{ answer: "Wiggle", weight: 1, color: "#00FFFF" },
-			{ answer: "Down", weight: 1.1, color: "#FF0000" },
+			{ answer: "Up", weight: 0.9, color: "#6aff6a" },
+			{ answer: "Wiggle", weight: 1, color: "#70ffff" },
+			{ answer: "Down", weight: 1.1, color: "#f93d3d" },
 		],
 		weight: 1,
 
@@ -54,8 +54,8 @@ const defaultPolls: DefaultPoll[] = [
 		id: 2,
 		prompt: "True or False",
 		answers: [
-			{ answer: "True", weight: 1, color: "#00FF00" },
-			{ answer: "False", weight: 1, color: "#FF0000" },
+			{ answer: "True", weight: 1, color: "#6aff6a" },
+			{ answer: "False", weight: 1, color: "#f93d3d" },
 		],
 		weight: 1,
 
@@ -72,7 +72,7 @@ const defaultPolls: DefaultPoll[] = [
 	{
 		id: 3,
 		prompt: "Done/Ready?",
-		answers: [{ answer: "Yes", weight: 1, color: "#00FF00" }],
+		answers: [{ answer: "Yes", weight: 1, color: "#6aff6a" }],
 
 		blind: false,
 		allowVoteChanges: true,
@@ -88,10 +88,10 @@ const defaultPolls: DefaultPoll[] = [
 		id: 4,
 		prompt: "Multiple Choice",
 		answers: [
-			{ answer: "A", weight: 1, color: "#FF0000" },
-			{ answer: "B", weight: 1, color: "#0000FF" },
-			{ answer: "C", weight: 1, color: "#FFFF00" },
-			{ answer: "D", weight: 1, color: "#00FF00" },
+			{ answer: "A", weight: 1, color: "#f93d3d" },
+			{ answer: "B", weight: 1, color: "#70ffff" },
+			{ answer: "C", weight: 1, color: "#ffff5e" },
+			{ answer: "D", weight: 1, color: "#6aff6a" },
 		],
 
 		blind: false,
@@ -108,7 +108,7 @@ const defaultPolls: DefaultPoll[] = [
 	{
 		id: 5,
 		prompt: "Describe a...",
-		answers: [{ answer: "Submit", weight: 1, color: "#00FF00" }],
+		answers: [{ answer: "Submit", weight: 1, color: "#6aff6a" }],
 
 		blind: false,
 		allowVoteChanges: false,
@@ -135,6 +135,8 @@ import {
 import { useGlobalMessage } from "../providers/GlobalMessageProvider";
 import { messageTemplates } from "@utils/messageTemplates";
 import CustomPagination from "@components/CustomPagination";
+import { IonIcon } from "@ionic/react";
+import *  as IonIcons from "ionicons/icons"
 
 export default function PollsMenu({
 	onLoadPollIntoEditor,
@@ -243,15 +245,6 @@ export default function PollsMenu({
 
 	function startPoll(id: number) {
 		const poll: any = { ...defaultPolls.filter((e) => e.id == id)[0] };
-		poll.allowVoteChanges = allowVoteChanges;
-		poll.allowTextResponses = allowTextResponses;
-		poll.blind = blind;
-		poll.blindUntilEnded = blindUntilEnded;
-		poll.autoEndTimer = secondsToMilliseconds(autoEndTimer);
-		poll.autoEndThreshold = autoEndThreshold;
-		poll.allowMultipleResponses = allowMultipleResponses;
-		poll.prompt = pollPrompt;
-		poll.answers = pollAnswers;
 
 		if (!classData?.isActive) {
 			globalMessageAPI.error(messageTemplates.poll_class_inactive_error);
@@ -352,118 +345,31 @@ export default function PollsMenu({
 								<div
 									style={{ marginTop: "10px", width: "100%" }}
 								>
-									<Button
-										type="primary"
-										style={{
-											width: "100%",
-											fontSize:
-												"clamp(12px, 1.5vw, 16px)",
-											overflow: "hidden",
-											textOverflow: "ellipsis",
-											display: "block",
-											whiteSpace: "nowrap",
-										}}
-										onClick={() => {
-											setOpenModalId(modalKey);
-											setAllowVoteChanges(
-												poll.allowVoteChanges,
-											);
-											setAllowTextResponses(
-												poll.allowTextResponses,
-											);
-											setBlind(poll.blind);
-											setBlindUntilEnded(
-												Boolean(
-													(poll as any)
-														.blindUntilEnded ??
-													false,
-												),
-											);
-											setAutoEndTimer(
-												millisecondsToSeconds(
-													(poll as any)
-														.autoEndTimer ?? null,
-												),
-											);
-											setAutoEndThreshold(
-												(poll as any)
-													.autoEndThreshold ?? null,
-											);
-											setAllowMultipleResponses(
-												poll.allowMultipleResponses,
-											);
-											setPollPrompt(poll.prompt);
-											setPollAnswers(
-												poll.answers.map((a: any) => ({
-													...a,
-												})),
-											);
-										}}
-									>
-										<Text strong>{poll.prompt}</Text>
-									</Button>
-									<PollModal
-										open={openModalId === modalKey}
-										onCancel={() => setOpenModalId(null)}
-										prompt={pollPrompt}
-										onPromptChange={setPollPrompt}
-										answers={pollAnswers}
-										onAnswersChange={setPollAnswers}
-										allowVoteChanges={allowVoteChanges}
-										onAllowVoteChangesChange={
-											setAllowVoteChanges
-										}
-										allowTextResponses={allowTextResponses}
-										onAllowTextResponsesChange={
-											setAllowTextResponses
-										}
-										blind={blind}
-										onBlindChange={setBlind}
-										blindUntilEnded={blindUntilEnded}
-										onBlindUntilEndedChange={
-											setBlindUntilEnded
-										}
-										autoEndTimer={autoEndTimer}
-										onAutoEndTimerChange={setAutoEndTimer}
-										autoEndThreshold={autoEndThreshold}
-										onAutoEndThresholdChange={
-											setAutoEndThreshold
-										}
-										allowMultipleResponses={
-											allowMultipleResponses
-										}
-										onAllowMultipleResponsesChange={
-											setAllowMultipleResponses
-										}
-										footerButton={{
-											label: "Start Poll",
-											onClick: () => startPoll(poll.id),
-										}}
-										secondaryFooterButton={
-											canCreatePolls
-												? {
-														label: "Load into Editor",
-														onClick: () => {
-															seedPollEditor({
-																prompt: pollPrompt,
-																answers:
-																	pollAnswers,
-																allowVoteChanges,
-																allowTextResponses,
-																blind,
-																blindUntilEnded,
-																autoEndTimer,
-																autoEndThreshold,
-																allowMultipleResponses,
-															});
-															setOpenModalId(
-																null,
-															);
-														},
-													}
-												: undefined
-										}
-									/>
+									<Space.Compact style={{width: '100%'}}>
+										<Button
+											type="primary"
+											style={{
+												width: "100%",
+												fontSize:
+													"clamp(12px, 1.5vw, 16px)",
+												overflow: "hidden",
+												textOverflow: "ellipsis",
+												display: "block",
+												whiteSpace: "nowrap",
+											}}
+											onClick={() => startPoll(poll.id)}
+										>
+											<Text strong>{poll.prompt}</Text>
+										</Button>
+										<Button
+											type="primary"
+											onClick={() => {
+												seedPollEditor(poll);
+											}}
+										>
+											<IonIcon icon={IonIcons.pencil} />
+										</Button>
+									</Space.Compact>
 								</div>
 								{poll.divider && (
 									<Divider
@@ -525,173 +431,31 @@ export default function PollsMenu({
 													width: "100%",
 												}}
 											>
-												<Button
-													type="primary"
-													style={{
-														width: "100%",
-														fontSize:
-															"clamp(12px, 1.5vw, 16px)",
-														overflow: "hidden",
-														textOverflow:
-															"ellipsis",
-														display: "block",
-														whiteSpace: "nowrap",
-													}}
-													onClick={() => {
-														setOpenPreviousPollId(
-															poll.globalPollId,
-														);
-														setPreviousPollPrompt(
-															poll.prompt,
-														);
-														setPreviousPollPromptMD(
-															poll.promptMD,
-														);
-														setPreviousPollAnswers(
-															poll.responses
-																? poll.responses.map(
-																		(
-																			a: any,
-																		) => ({
-																			answer:
-																				a.answer ||
-																				"",
-																			weight:
-																				a.weight ||
-																				1,
-																			color:
-																				a.color ||
-																				"#000000",
-																		}),
-																	)
-																: [],
-														);
-													}}
-												>
-													<Text strong>
-																		{poll.promptMD || poll.prompt}
-													</Text>
-												</Button>
-												<PollModal
-													open={
-														openPreviousPollId ===
-														poll.globalPollId
-													}
-													onCancel={() =>
-														setOpenPreviousPollId(
-															null,
-														)
-													}
-													prompt={previousPollPrompt}
-													promptMD={previousPollPromptMD}
-													onPromptChange={
-														setPreviousPollPrompt
-													}
-													answers={
-														previousPollAnswers
-													}
-													onAnswersChange={
-														setPreviousPollAnswers
-													}
-													allowVoteChanges={
-														allowVoteChanges
-													}
-													onAllowVoteChangesChange={
-														setAllowVoteChanges
-													}
-													allowTextResponses={
-														allowTextResponses
-													}
-													onAllowTextResponsesChange={
-														setAllowTextResponses
-													}
-													blind={blind}
-													onBlindChange={setBlind}
-													blindUntilEnded={
-														blindUntilEnded
-													}
-													onBlindUntilEndedChange={
-														setBlindUntilEnded
-													}
-													autoEndTimer={autoEndTimer}
-													onAutoEndTimerChange={
-														setAutoEndTimer
-													}
-													autoEndThreshold={
-														autoEndThreshold
-													}
-													onAutoEndThresholdChange={
-														setAutoEndThreshold
-													}
-													allowMultipleResponses={
-														allowMultipleResponses
-													}
-													onAllowMultipleResponsesChange={
-														setAllowMultipleResponses
-													}
-													footerButton={{
-														label: "Start Poll",
-														onClick: () => {
-															const editedPoll = {
-																...poll,
-																prompt: previousPollPrompt,
-																			promptMD: previousPollPromptMD,
-																answers:
-																	previousPollAnswers,
-																allowVoteChanges:
-																	allowVoteChanges,
-																allowTextResponses:
-																	allowTextResponses,
-																blind: blind,
-																blindUntilEnded:
-																	blindUntilEnded,
-																autoEndTimer:
-																	secondsToMilliseconds(
-																		autoEndTimer,
-																	),
-																autoEndThreshold:
-																	autoEndThreshold,
-																allowMultipleResponses:
-																	allowMultipleResponses,
-															};
-															socket?.emit(
-																"startPoll",
-																editedPoll,
-															);
-															setOpenPreviousPollId(
-																null,
-															);
-														},
-													}}
-													secondaryFooterButton={
-														canCreatePolls
-															? {
-																	label: "Load into Editor",
-																	onClick:
-																		() => {
-																			seedPollEditor(
-																				{
-																					prompt: previousPollPrompt,
-																					promptMD: previousPollPromptMD,
-																					answers:
-																						previousPollAnswers,
-																					allowVoteChanges,
-																					allowTextResponses,
-																					blind,
-																					blindUntilEnded,
-																					autoEndTimer,
-																					autoEndThreshold,
-																					allowMultipleResponses,
-																				},
-																			);
-																			setOpenPreviousPollId(
-																				null,
-																			);
-																		},
-																}
-															: undefined
-													}
-												/>
+												<Space.Compact style={{width: '100%'}}>
+													<Button
+														type="primary"
+														style={{
+															width: "100%",
+															fontSize:
+																"clamp(12px, 1.5vw, 16px)",
+															overflow: "hidden",
+															textOverflow: "ellipsis",
+															display: "block",
+															whiteSpace: "nowrap",
+														}}
+														onClick={() => startPoll(poll)}
+													>
+														<Text strong>{poll.prompt}</Text>
+													</Button>
+													<Button
+														type="primary"
+														onClick={() => {
+															seedPollEditor(poll);
+														}}
+													>
+														<IonIcon icon={IonIcons.pencil} />
+													</Button>
+												</Space.Compact>
 											</div>
 										</Col>
 									);
